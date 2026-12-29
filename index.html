@@ -421,7 +421,7 @@
       const yest = d1.toISOString().split('T')[0];
       return {
         settings: {
-          nama_sekolah: 'SMP Ceria Nusantara',
+          nama_sekolah: 'Anty',
           nama_kelas: 'VII-A',
           jam_masuk: '07:00',
           jam_terlambat: '07:15',
@@ -509,7 +509,7 @@
           const badge = document.getElementById('preview-badge-login');
           if (badge) badge.classList.add('hidden');
         }
-        document.getElementById('login-school-name').textContent = this.db.settings.nama_sekolah || 'SMP Ceria Nusantara';
+        document.getElementById('login-school-name').textContent = this.db.settings.nama_sekolah || 'Anty';
 
         // Binding Login Form
         document.getElementById('login-form').addEventListener('submit', (e) => {

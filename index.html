@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiPresensi QR - Aplikasi Presensi Siswa Pastel</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FDF8F4',
+            lavender: '#F2ECF9',
+            'lavender-card': '#F4EEFC',
+            'pastel-purple': '#9F84E8',
+            'pastel-purple-dark': '#8465DC',
+            'pastel-mint': '#7FD19E',
+            'mint-card': '#EDF9F0',
+            'pastel-pink': '#F7A8B8',
+            'pink-card': '#FDF0F2',
+            'pastel-yellow': '#FCD37D',
+            'yellow-card': '#FDF7E7',
+            ink: '#2D283E',
+            'ink-soft': '#4A4458',
+            'ink-muted': '#8E889F',
+            'border-soft': '#EAE4F0',
+          },
+          boxShadow: {
+            clay: '0 10px 28px -8px rgba(159, 132, 232, 0.16), 0 4px 10px -4px rgba(45, 40, 62, 0.04)',
+            'clay-sm': '0 6px 16px -4px rgba(159, 132, 232, 0.12), 0 2px 6px -2px rgba(45, 40, 62, 0.04)',
+            'pill-purple': '0 8px 20px -4px rgba(159, 132, 232, 0.45)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- QRCode.js Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- HTML5 QR Code Scanner -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    /* Overlay Full-Page untuk menutupi template bawaan Blogger tanpa edit XML */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #FDF8F4;
+      color: #2D283E;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    #blogger-app-root {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background-color: #FDF8F4;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Scrollbar lembut */
+    #blogger-app-root::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    #blogger-app-root::-webkit-scrollbar-track {
+      background: #FDF8F4;
+    }
+    #blogger-app-root::-webkit-scrollbar-thumb {
+      background: #DDD2F2;
+      border-radius: 9999px;
+    }
+
+    /* Efek Clay / Soft Card */
+    .clay-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 24px;
+      box-shadow: 0 10px 28px -8px rgba(159, 132, 232, 0.14), 0 4px 10px -4px rgba(45, 40, 62, 0.03);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .clay-card:hover {
+      box-shadow: 0 14px 32px -8px rgba(159, 132, 232, 0.2), 0 6px 12px -4px rgba(45, 40, 62, 0.04);
+    }
+
+    .sidebar-clay {
+      background: linear-gradient(180deg, #F3EDFB 0%, #EFE8FA 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 28px;
+      box-shadow: 0 14px 34px -10px rgba(159, 132, 232, 0.22);
+    }
+
+    .nav-item-active {
+      background: linear-gradient(135deg, #A990EE 0%, #8E71E2 100%);
+      color: #FFFFFF !important;
+      box-shadow: 0 8px 20px -4px rgba(159, 132, 232, 0.45);
+    }
+
+    /* Animasi Halus */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.35s ease forwards;
+    }
+
+    /* Styling Scanner */
+    #qr-reader {
+      border: none !important;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    #qr-reader video {
+      border-radius: 16px;
+      object-fit: cover;
+    }
+
+    /* Hide scrollbar mobile nav */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Print kartu QR */
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: fixed; left: 0; top: 0; width: 100%; background: white; padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- THUMBNAIL POSTINGAN BLOGGER (TERSEMBUNYI) -->
+  <div style="display:none;" aria-hidden="true">
+    <img src="https://placehold.co/1200x630/F2ECF9/2D283E?text=SiPresensi+QR+-+Presensi+Siswa+Digital" alt="Thumbnail SiPresensi QR" />
+  </div>
+
+  <!-- ROOT CONTAINER FULL PAGE -->
+  <div id="blogger-app-root">
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[9999999] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- LOADING OVERLAY -->
+    <div id="loading-overlay" class="fixed inset-0 z-[9999998] bg-[#FDF8F4]/70 backdrop-blur-sm hidden items-center justify-center">
+      <div class="clay-card px-6 py-5 flex items-center gap-3">
+        <div class="w-6 h-6 border-[3px] border-[#9F84E8] border-t-transparent rounded-full animate-spin"></div>
+        <span id="loading-text" class="text-sm font-semibold text-ink">Memuat data...</span>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- HALAMAN LOGIN -->
+    <!-- ============================================================ -->
+    <div id="login-screen" class="min-h-screen w-full flex items-center justify-center p-4 md:p-8 bg-gradient-to-br from-[#FDF8F4] via-[#F6F0FC] to-[#EDF9F0]">
+      <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-0 clay-card overflow-hidden p-2 md:p-3">
+        <!-- Panel Kiri Ilustrasi -->
+        <div class="md:col-span-6 bg-gradient-to-br from-[#F2ECF9] via-[#EFE7FA] to-[#FDF0F2] rounded-[22px] p-8 flex flex-col justify-between relative overflow-hidden">
+          <div class="flex items-center gap-3 z-10">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#9F84E8] to-[#8465DC] flex items-center justify-center text-white shadow-pill-purple">
+              <i data-lucide="qr-code" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-extrabold text-ink leading-tight">SiPresensi QR</h1>
+              <p class="text-[11px] font-semibold text-ink-muted">Smart School Attendance</p>
+            </div>
+          </div>
+
+          <div class="my-8 z-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 text-xs font-semibold text-pastel-purple mb-4 shadow-clay-sm">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Presensi Cepat, Ceria & Akurat
+            </div>
+            <h2 class="text-2xl md:text-3xl font-extrabold text-ink leading-snug mb-3">
+              Kelola kehadiran siswa cukup dengan satu <span class="text-pastel-purple">scan QR</span>.
+            </h2>
+            <p class="text-sm text-ink-soft leading-relaxed">
+              Pantau grafik kehadiran harian, status terlambat otomatis, pengajuan izin, hingga cetak kartu QR siswa dalam satu dashboard yang lembut dan modern.
+            </p>
+          </div>
+
+          <!-- Info Mode Preview -->
+          <div id="preview-badge-login" class="z-10 bg-white/85 rounded-2xl p-3.5 border border-white text-xs text-ink-soft shadow-clay-sm">
+            <div class="font-bold text-ink flex items-center gap-1.5 mb-1.5">
+              <span class="w-2 h-2 rounded-full bg-pastel-mint animate-pulse"></span>
+              Mode Preview Aktif (Data Dummy)
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="bg-[#F4EEFC] rounded-xl px-2.5 py-1.5">
+                <div class="font-bold text-pastel-purple">Admin / Guru</div>
+                <div>User: <b>admin</b></div>
+                <div>Pass: <b>edudigital</b></div>
+              </div>
+              <div class="bg-[#EDF9F0] rounded-xl px-2.5 py-1.5">
+                <div class="font-bold text-emerald-600">Siswa / Peserta</div>
+                <div>User: <b>peserta</b></div>
+                <div>Pass: <b>edudigital</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Kanan Form Login -->
+        <div class="md:col-span-6 p-6 md:p-10 flex flex-col justify-center">
+          <div class="mb-6">
+            <h3 class="text-2xl font-extrabold text-ink mb-1">Selamat Datang 👋</h3>
+            <p class="text-sm text-ink-muted">Silakan masuk dengan akun Anda untuk melanjutkan.</p>
+          </div>
+
+          <form id="login-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-ink-soft mb-1.5">Username / NIS</label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2"></i>
+                <input id="login-username" type="text" required placeholder="Masukkan username atau NIS"
+                  class="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#F8F5FB] border border-border-soft text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-pastel-purple/50 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-ink-soft mb-1.5">Password</label>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2"></i>
+                <input id="login-password" type="password" required placeholder="Masukkan password"
+                  class="w-full pl-11 pr-11 py-3 rounded-2xl bg-[#F8F5FB] border border-border-soft text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-pastel-purple/50 focus:bg-white transition" />
+                <button type="button" id="toggle-pass-btn" class="absolute right-4 top-1/2 -translate-y-1/2 text-ink-muted hover:text-pastel-purple">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div id="login-error" class="hidden text-xs font-semibold text-rose-500 bg-pink-card px-3.5 py-2.5 rounded-xl border border-pastel-pink/40"></div>
+
+            <button type="submit" id="btn-login-submit"
+              class="w-full py-3.5 rounded-full nav-item-active font-bold text-sm flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.99] transition cursor-pointer">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span>Masuk ke Dashboard</span>
+            </button>
+          </form>
+
+          <p class="text-center text-[11px] text-ink-muted mt-6">
+            © 2026 <span id="login-school-name">SMP Ceria Nusantara</span> · SiPresensi QR
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MAIN APP LAYOUT (SETELAH LOGIN) -->
+    <!-- ============================================================ -->
+    <div id="main-app" class="hidden min-h-screen w-full p-3 md:p-5 lg:p-6">
+      <div class="max-w-[1440px] mx-auto flex flex-col lg:flex-row gap-4 lg:gap-6">
+
+        <!-- SIDEBAR DESKTOP (FLOATING) -->
+        <aside id="sidebar" class="hidden lg:flex flex-col w-[240px] shrink-0 sidebar-clay p-4 sticky top-6 h-[calc(100vh-48px)] justify-between">
+          <div>
+            <!-- Profil User -->
+            <div onclick="app.openProfileModal()" title="Klik untuk ganti nama profil" class="flex flex-col items-center text-center pt-2 pb-5 cursor-pointer group">
+              <div class="w-20 h-20 rounded-full p-1 bg-white shadow-clay-sm mb-3 relative group-hover:scale-105 transition">
+                <img id="sidebar-avatar" src="https://api.dicebear.com/9.x/adventurer/svg?seed=Admin&backgroundColor=f4eefc" alt="Avatar" class="w-full h-full rounded-full object-cover" />
+                <span class="absolute bottom-1 right-1 w-3.5 h-3.5 bg-pastel-mint border-2 border-white rounded-full"></span>
+              </div>
+              <div class="flex items-center justify-center gap-1.5">
+                <h2 id="sidebar-name" class="text-base font-extrabold text-ink leading-tight group-hover:text-pastel-purple transition">Admin Sekolah</h2>
+                <i data-lucide="pencil" class="w-3.5 h-3.5 text-ink-muted opacity-60 group-hover:opacity-100 group-hover:text-pastel-purple transition"></i>
+              </div>
+              <p id="sidebar-role" class="text-xs font-semibold text-ink-muted mt-0.5">Administrator ✨</p>
+            </div>
+
+            <!-- Menu Navigasi -->
+            <nav id="desktop-nav" class="space-y-1.5"></nav>
+          </div>
+
+          <!-- Kartu Motivasi Bawah + Logout -->
+          <div class="space-y-2.5">
+            <div class="bg-white/75 rounded-2xl p-3.5 text-center border border-white shadow-clay-sm">
+              <div class="w-8 h-8 rounded-full bg-mint-card text-emerald-500 flex items-center justify-center mx-auto mb-2">
+                <i data-lucide="sprout" class="w-4 h-4"></i>
+              </div>
+              <p class="text-[11px] font-semibold text-ink-soft leading-relaxed">
+                Disiplin hadir setiap hari adalah langkah kecil menuju prestasi besar 🌱
+              </p>
+            </div>
+            <button onclick="app.logout()" class="w-full py-2.5 rounded-full bg-white/80 hover:bg-pink-card text-rose-500 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-clay-sm">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              Keluar
+            </button>
+          </div>
+        </aside>
+
+        <!-- MOBILE DRAWER SIDEBAR -->
+        <div id="mobile-drawer" class="fixed inset-0 z-[9999995] hidden">
+          <div class="absolute inset-0 bg-ink/30 backdrop-blur-xs" onclick="app.toggleMobileMenu(false)"></div>
+          <div class="relative w-[265px] max-w-[82%] h-full sidebar-clay rounded-l-none p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-pastel-purple text-white flex items-center justify-center">
+                    <i data-lucide="qr-code" class="w-5 h-5"></i>
+                  </div>
+                  <span class="font-extrabold text-ink">SiPresensi QR</span>
+                </div>
+                <button onclick="app.toggleMobileMenu(false)" class="p-1.5 rounded-full bg-white/80 text-ink-soft">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <nav id="mobile-nav" class="space-y-1.5"></nav>
+            </div>
+            <button onclick="app.logout()" class="w-full py-3 rounded-full bg-white text-rose-500 text-xs font-bold flex items-center justify-center gap-2 shadow-clay-sm">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              Keluar Akun
+            </button>
+          </div>
+        </div>
+
+        <!-- KONTEN UTAMA -->
+        <main class="flex-1 min-w-0 pb-20 lg:pb-4">
+          <!-- Top Bar -->
+          <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-3">
+              <button onclick="app.toggleMobileMenu(true)" class="lg:hidden w-10 h-10 rounded-2xl bg-white shadow-clay-sm flex items-center justify-center text-ink">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+              </button>
+              <div>
+                <h1 id="topbar-greeting" class="text-xl md:text-2xl font-extrabold text-ink tracking-tight">Selamat pagi, Admin! ☁️</h1>
+                <p id="topbar-subtitle" class="text-xs md:text-sm font-medium text-ink-muted">Mari jadikan presensi hari ini rapi dan menyenangkan!</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 self-end sm:self-auto">
+              <!-- Search Capsule -->
+              <div class="relative hidden sm:block">
+                <i data-lucide="search" class="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="global-search" type="text" placeholder="Cari siswa / NIS..."
+                  oninput="app.handleGlobalSearch(this.value)"
+                  class="w-48 md:w-56 pl-10 pr-4 py-2.5 rounded-full bg-white border border-white shadow-clay-sm text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-pastel-purple/40" />
+              </div>
+              <!-- Notifikasi -->
+              <button onclick="app.navigate('izin')" class="relative w-10 h-10 rounded-full bg-white shadow-clay-sm flex items-center justify-center text-ink-soft hover:text-pastel-purple transition cursor-pointer">
+                <i data-lucide="bell" class="w-4 h-4"></i>
+                <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-400 text-white text-[10px] font-bold flex items-center justify-center border-2 border-cream">0</span>
+              </button>
+              <!-- Mini Avatar -->
+              <div class="w-10 h-10 rounded-full bg-white p-0.5 shadow-clay-sm overflow-hidden">
+                <img id="topbar-avatar" src="https://api.dicebear.com/9.x/adventurer/svg?seed=Admin&backgroundColor=f4eefc" alt="User" class="w-full h-full rounded-full object-cover" />
+              </div>
+            </div>
+          </header>
+
+          <!-- VIEW CONTAINER (DINAMIS) -->
+          <div id="view-container" class="animate-fade"></div>
+        </main>
+      </div>
+    </div>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav id="mobile-bottom-nav" class="hidden fixed bottom-3 left-3 right-3 z-[9999990] bg-white/95 backdrop-blur-md border border-white rounded-full shadow-clay px-3 py-2 lg:hidden flex items-center justify-around"></nav>
+
+    <!-- MODAL UNIVERSAL -->
+    <div id="modal-backdrop" class="fixed inset-0 z-[9999996] bg-ink/35 backdrop-blur-xs hidden items-center justify-center p-4">
+      <div id="modal-content" class="clay-card w-full max-w-md max-h-[90vh] overflow-y-auto p-6 relative animate-fade"></div>
+    </div>
+
+    <!-- AREA CETAK QR -->
+    <div id="print-area" class="hidden"></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- KONFIGURASI & LOGIKA APLIKASI -->
+  <!-- ============================================================ -->
+  <script>
+    // ============================================================
+    // KONFIGURASI APLIKASI
+    // UBAH IS_PREVIEW KE false JIKA AKAN DI-DEPLOY KE BLOGGER
+    // ============================================================
+    const IS_PREVIEW = false; // Set default true untuk Canvas
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzbt3rOjxqAbiBO0wQjQBOiyrgB0VSCkqWwbROvEuQspuH7_KJn4Agnmvj-eDO3sQ6Elg/exec";
+
+    // Helper Tanggal
+    const todayStr = () => {
+      const d = new Date();
+      return d.toISOString().split('T')[0];
+    };
+    const nowTimeStr = () => {
+      const d = new Date();
+      return d.toTimeString().slice(0, 8);
+    };
+    const formatDateID = (isoDate) => {
+      if (!isoDate) return '-';
+      const parts = isoDate.split('-');
+      const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      return `${parseInt(parts[2])} ${months[parseInt(parts[1]) - 1]} ${parts[0]}`;
+    };
+    // Data Dummy untuk Mode Preview (Fokus 1 Kelas)
+    function createInitialDummyDB() {
+      const today = todayStr();
+      const d1 = new Date(); d1.setDate(d1.getDate() - 1);
+      const yest = d1.toISOString().split('T')[0];
+      return {
+        settings: {
+          nama_sekolah: 'SMP Ceria Nusantara',
+          nama_kelas: 'VII-A',
+          jam_masuk: '07:00',
+          jam_terlambat: '07:15',
+          pesan_dashboard: 'Mari jadikan presensi hari ini rapi dan menyenangkan!',
+        },
+        users: [
+          {
+            id_user: 'USR-001',
+            username: 'admin',
+            password: 'edudigital',
+            role: 'admin',
+            nama_lengkap: 'Bu Emily Putri',
+            nis: '-',
+            kelas: 'VII-A',
+            foto_url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Emily&backgroundColor=f4eefc',
+          },
+          {
+            id_user: 'USR-002',
+            username: 'peserta',
+            password: 'edudigital',
+            role: 'peserta',
+            nama_lengkap: 'Aisyah Rahma',
+            nis: '2026001',
+            kelas: 'VII-A',
+            foto_url: 'https://api.dicebear.com/9.x/adventurer/svg?seed=Aisyah&backgroundColor=edf9f0',
+          },
+        ],
+        siswa: [
+          { nis: '2026001', nama_siswa: 'Aisyah Rahma', kelas: 'VII-A', jenis_kelamin: 'P', no_hp_ortu: '081234567801', status_aktif: 'Aktif' },
+          { nis: '2026002', nama_siswa: 'Budi Santoso', kelas: 'VII-A', jenis_kelamin: 'L', no_hp_ortu: '081234567802', status_aktif: 'Aktif' },
+          { nis: '2026003', nama_siswa: 'Citra Lestari', kelas: 'VII-A', jenis_kelamin: 'P', no_hp_ortu: '081234567803', status_aktif: 'Aktif' },
+          { nis: '2026004', nama_siswa: 'Dimas Pratama', kelas: 'VII-A', jenis_kelamin: 'L', no_hp_ortu: '081234567804', status_aktif: 'Aktif' },
+          { nis: '2026005', nama_siswa: 'Eka Safitri', kelas: 'VII-A', jenis_kelamin: 'P', no_hp_ortu: '081234567805', status_aktif: 'Aktif' },
+          { nis: '2026006', nama_siswa: 'Fajar Nugroho', kelas: 'VII-A', jenis_kelamin: 'L', no_hp_ortu: '081234567806', status_aktif: 'Aktif' },
+          { nis: '2026007', nama_siswa: 'Gita Purnama', kelas: 'VII-A', jenis_kelamin: 'P', no_hp_ortu: '081234567807', status_aktif: 'Aktif' },
+          { nis: '2026008', nama_siswa: 'Hendra Wijaya', kelas: 'VII-A', jenis_kelamin: 'L', no_hp_ortu: '081234567808', status_aktif: 'Aktif' },
+        ],
+        presensi: [
+          { id_presensi: 'PRS-101', tanggal: today, waktu: '06:52:14', nis: '2026001', nama_siswa: 'Aisyah Rahma', kelas: 'VII-A', status: 'Hadir', keterangan: 'Tepat waktu', dicatat_oleh: 'admin' },
+          { id_presensi: 'PRS-102', tanggal: today, waktu: '06:58:02', nis: '2026002', nama_siswa: 'Budi Santoso', kelas: 'VII-A', status: 'Hadir', keterangan: 'Tepat waktu', dicatat_oleh: 'admin' },
+          { id_presensi: 'PRS-103', tanggal: today, waktu: '07:22:40', nis: '2026003', nama_siswa: 'Citra Lestari', kelas: 'VII-A', status: 'Terlambat', keterangan: 'Macet di jalan', dicatat_oleh: 'admin' },
+          { id_presensi: 'PRS-104', tanggal: today, waktu: '07:05:11', nis: '2026005', nama_siswa: 'Eka Safitri', kelas: 'VII-A', status: 'Hadir', keterangan: 'Tepat waktu', dicatat_oleh: 'admin' },
+          { id_presensi: 'PRS-105', tanggal: today, waktu: '07:10:00', nis: '2026006', nama_siswa: 'Fajar Nugroho', kelas: 'VII-A', status: 'Izin', keterangan: 'Acara keluarga', dicatat_oleh: 'peserta' },
+          { id_presensi: 'PRS-106', tanggal: today, waktu: '06:50:19', nis: '2026008', nama_siswa: 'Hendra Wijaya', kelas: 'VII-A', status: 'Hadir', keterangan: 'Tepat waktu', dicatat_oleh: 'admin' },
+          { id_presensi: 'PRS-099', tanggal: yest, waktu: '06:54:00', nis: '2026001', nama_siswa: 'Aisyah Rahma', kelas: 'VII-A', status: 'Hadir', keterangan: 'Tepat waktu', dicatat_oleh: 'admin' },
+        ],
+      };
+    }
+
+    // Audio Beep saat Scan QR sukses
+    function playBeep(success = true) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(success ? 880 : 280, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.2);
+      } catch (e) {}
+    }
+
+    // Objek Aplikasi Utama
+    const app = {
+      user: null,
+      db: createInitialDummyDB(),
+      currentView: 'dashboard',
+      searchQuery: '',
+      calDate: new Date(),
+      chartInstance: null,
+      qrScanner: null,
+      isScanning: false,
+
+      init() {
+        const savedUser = localStorage.getItem('sipresensi_user');
+        const savedDB = localStorage.getItem('sipresensi_dummy_db');
+        if (IS_PREVIEW && savedDB) {
+          try { this.db = JSON.parse(savedDB); } catch (e) {}
+        }
+        if (!IS_PREVIEW) {
+          const badge = document.getElementById('preview-badge-login');
+          if (badge) badge.classList.add('hidden');
+        }
+        document.getElementById('login-school-name').textContent = this.db.settings.nama_sekolah || 'SMP Ceria Nusantara';
+
+        // Binding Login Form
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.handleLogin();
+        });
+        document.getElementById('toggle-pass-btn').addEventListener('click', () => {
+          const inp = document.getElementById('login-password');
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+        });
+
+        if (savedUser) {
+          try {
+            this.user = JSON.parse(savedUser);
+            this.enterApp();
+          } catch (e) {
+            localStorage.removeItem('sipresensi_user');
+          }
+        }
+        lucide.createIcons();
+      },
+
+      saveDummyDB() {
+        if (IS_PREVIEW) {
+          localStorage.setItem('sipresensi_dummy_db', JSON.stringify(this.db));
+        }
+      },
+
+      showLoading(show, text = 'Memuat data...') {
+        const el = document.getElementById('loading-overlay');
+        document.getElementById('loading-text').textContent = text;
+        el.classList.toggle('hidden', !show);
+        el.classList.toggle('flex', show);
+      },
+
+      toast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          success: 'bg-[#EDF9F0] border-[#7FD19E] text-emerald-800',
+          error: 'bg-[#FDF0F2] border-[#F7A8B8] text-rose-800',
+          info: 'bg-[#F4EEFC] border-[#9F84E8] text-purple-900',
+          warning: 'bg-[#FDF7E7] border-[#FCD37D] text-amber-800',
+        };
+        const icons = { success: 'check-circle-2', error: 'alert-circle', info: 'info', warning: 'alert-triangle' };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-clay text-xs font-bold animate-fade ${colors[type] || colors.info}`;
+        el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
+        container.appendChild(el);
+        lucide.createIcons();
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          el.style.transition = 'all 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      },
+
+      // Komunikasi ke Backend Google Apps Script (Live Mode)
+      async apiCall(action, payload = {}) {
+        if (IS_PREVIEW) return null;
+        try {
+          const res = await fetch(GAS_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, payload }),
+          });
+          return await res.json();
+        } catch (err) {
+          this.toast('Gagal terhubung ke server GAS.', 'error');
+          return { status: 'error', message: err.message };
+        }
+      },
+
+      async syncLiveData() {
+        if (IS_PREVIEW) return;
+        this.showLoading(true, 'Menyinkronkan data...');
+        const res = await this.apiCall('getBootstrap', { role: this.user.role, nis: this.user.nis });
+        this.showLoading(false);
+        if (res && res.status === 'success') {
+          this.db.siswa = res.data.siswa || [];
+          this.db.presensi = res.data.presensi || [];
+          this.db.users = res.data.users || [];
+          if (res.data.settings) this.db.settings = { ...this.db.settings, ...res.data.settings };
+          this.updateNotifBadge();
+          this.renderView();
+        }
+      },
+
+      async handleLogin() {
+        const username = document.getElementById('login-username').value.trim();
+        const password = document.getElementById('login-password').value.trim();
+        const errBox = document.getElementById('login-error');
+        errBox.classList.add('hidden');
+
+        if (IS_PREVIEW) {
+          const found = this.db.users.find(
+            (u) => u.username.toLowerCase() === username.toLowerCase() && u.password === password
+          );
+          if (!found) {
+            errBox.textContent = 'Username atau password salah. (Preview: admin / edudigital atau peserta / edudigital)';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          this.user = found;
+          localStorage.setItem('sipresensi_user', JSON.stringify(found));
+          this.toast(`Selamat datang, ${found.nama_lengkap}!`, 'success');
+          this.enterApp();
+        } else {
+          this.showLoading(true, 'Memverifikasi akun...');
+          const res = await this.apiCall('login', { username, password });
+          this.showLoading(false);
+          if (res && res.status === 'success') {
+            this.user = res.user;
+            localStorage.setItem('sipresensi_user', JSON.stringify(res.user));
+            this.toast(`Login berhasil! Halo, ${res.user.nama_lengkap}`, 'success');
+            this.enterApp();
+            await this.syncLiveData();
+          } else {
+            errBox.textContent = (res && res.message) || 'Username atau password tidak cocok.';
+            errBox.classList.remove('hidden');
+          }
+        }
+      },
+
+      logout() {
+        this.stopScanner();
+        localStorage.removeItem('sipresensi_user');
+        this.user = null;
+        document.getElementById('main-app').classList.add('hidden');
+        document.getElementById('mobile-bottom-nav').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('login-password').value = '';
+        this.toast('Anda telah keluar dari aplikasi.', 'info');
+      },
+
+      enterApp() {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+        document.getElementById('mobile-bottom-nav').classList.remove('hidden');
+
+        // Profil Sidebar & Header
+        const avatar = this.user.foto_url || `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(this.user.nama_lengkap)}&backgroundColor=f4eefc`;
+        document.getElementById('sidebar-avatar').src = avatar;
+        document.getElementById('topbar-avatar').src = avatar;
+        document.getElementById('sidebar-name').textContent = this.user.nama_lengkap;
+        document.getElementById('sidebar-role').textContent = this.user.role === 'admin' ? 'Admin / Guru Piket ✨' : `Siswa · ${this.user.kelas || '-'} 🎓`;
+
+        const hour = new Date().getHours();
+        const greet = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam';
+        document.getElementById('topbar-greeting').textContent = `${greet}, ${this.user.nama_lengkap.split(' ')[0]}! ☁️`;
+        document.getElementById('topbar-subtitle').textContent = this.db.settings.pesan_dashboard || 'Mari jadikan presensi hari ini rapi dan menyenangkan!';
+
+        this.currentView = 'dashboard';
+        this.renderNavigation();
+        this.updateNotifBadge();
+        this.renderView();
+      },
+
+      getMenuItems() {
+        if (this.user.role === 'admin') {
+          return [
+            { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+            { id: 'scan', label: 'Scan QR', icon: 'scan-line' },
+            { id: 'siswa', label: 'Data Siswa', icon: 'users' },
+            { id: 'rekap', label: 'Rekap Presensi', icon: 'clipboard-list' },
+            { id: 'izin', label: 'Izin / Pengingat', icon: 'calendar-clock' },
+            { id: 'users', label: 'Manajemen User', icon: 'user-cog' },
+            { id: 'pengaturan', label: 'Pengaturan', icon: 'settings' },
+          ];
+        }
+        return [
+          { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+          { id: 'kartu-qr', label: 'Kartu QR Saya', icon: 'qr-code' },
+          { id: 'rekap', label: 'Riwayat Saya', icon: 'calendar-check' },
+          { id: 'izin', label: 'Ajukan Izin', icon: 'file-text' },
+        ];
+      },
+
+      renderNavigation() {
+        const items = this.getMenuItems();
+        const navHTML = items.map((m) => {
+          const active = this.currentView === m.id;
+          return `
+            <button onclick="app.navigate('${m.id}')"
+              class="w-full flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-bold transition cursor-pointer ${
+                active ? 'nav-item-active' : 'text-ink-soft hover:bg-white/70 hover:text-pastel-purple'
+              }">
+              <i data-lucide="${m.icon}" class="w-4 h-4"></i>
+              <span>${m.label}</span>
+            </button>
+          `;
+        }).join('');
+        document.getElementById('desktop-nav').innerHTML = navHTML;
+        document.getElementById('mobile-nav').innerHTML = navHTML;
+
+        // Bottom Nav Mobile (maks 4-5 item utama)
+        const bottomItems = items.slice(0, 5);
+        document.getElementById('mobile-bottom-nav').innerHTML = bottomItems.map((m) => {
+          const active = this.currentView === m.id;
+          return `
+            <button onclick="app.navigate('${m.id}')"
+              class="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-full transition ${
+                active ? 'bg-pastel-purple text-white shadow-pill-purple' : 'text-ink-muted'
+              }">
+              <i data-lucide="${m.icon}" class="w-4 h-4"></i>
+              <span class="text-[10px] font-bold">${m.label.split(' ')[0]}</span>
+            </button>
+          `;
+        }).join('');
+
+        lucide.createIcons();
+      },
+
+      toggleMobileMenu(show) {
+        document.getElementById('mobile-drawer').classList.toggle('hidden', !show);
+      },
+
+      navigate(viewId) {
+        if (this.currentView === 'scan' && viewId !== 'scan') {
+          this.stopScanner();
+        }
+        this.currentView = viewId;
+        this.toggleMobileMenu(false);
+        this.renderNavigation();
+        this.renderView();
+      },
+
+      handleGlobalSearch(val) {
+        this.searchQuery = val.toLowerCase();
+        if (this.currentView === 'siswa' || this.currentView === 'rekap' || this.currentView === 'users') {
+          this.renderView();
+        }
+      },
+
+      updateNotifBadge() {
+        const izinCount = this.db.presensi.filter((p) => p.tanggal === todayStr() && (p.status === 'Izin' || p.status === 'Sakit')).length;
+        const badge = document.getElementById('notif-badge');
+        if (izinCount > 0) {
+          badge.textContent = izinCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      },
+
+      renderView() {
+        const container = document.getElementById('view-container');
+        container.classList.remove('animate-fade');
+        void container.offsetWidth;
+        container.classList.add('animate-fade');
+
+        switch (this.currentView) {
+          case 'dashboard': container.innerHTML = this.viewDashboard(); this.initDashboardChart(); break;
+          case 'scan': container.innerHTML = this.viewScanQR(); break;
+          case 'kartu-qr': container.innerHTML = this.viewKartuQR(); this.renderMyQRCode(); break;
+          case 'siswa': container.innerHTML = this.viewDataSiswa(); break;
+          case 'rekap': container.innerHTML = this.viewRekap(); break;
+          case 'izin': container.innerHTML = this.viewIzin(); break;
+          case 'users': container.innerHTML = this.viewUsers(); break;
+          case 'pengaturan': container.innerHTML = this.viewPengaturan(); break;
+          default: container.innerHTML = this.viewDashboard(); this.initDashboardChart();
+        }
+        lucide.createIcons();
+      },
+
+      // ============================================================
+      // VIEW 1: DASHBOARD (MENGADOPSI REFERENSI GAMBAR)
+      // ============================================================
+      viewDashboard() {
+        const today = todayStr();
+        const isAdmin = this.user.role === 'admin';
+        const todayLogs = this.db.presensi.filter((p) => p.tanggal === today);
+        const totalSiswa = this.db.siswa.length;
+        const hadirToday = todayLogs.filter((p) => p.status === 'Hadir' || p.status === 'Terlambat').length;
+        const izinSakitToday = todayLogs.filter((p) => p.status === 'Izin' || p.status === 'Sakit').length;
+        const belumHadir = Math.max(0, totalSiswa - hadirToday - izinSakitToday);
+
+        // Statistik khusus siswa
+        const myLogs = this.db.presensi.filter((p) => p.nis === this.user.nis);
+        const myHadir = myLogs.filter((p) => p.status === 'Hadir').length;
+        const myTelat = myLogs.filter((p) => p.status === 'Terlambat').length;
+        const myIzin = myLogs.filter((p) => p.status === 'Izin' || p.status === 'Sakit').length;
+
+        const kpiCards = isAdmin ? [
+          { title: 'Total Siswa', val: totalSiswa, sub: 'Siswa terdaftar', bg: 'bg-lavender-card', iconBg: 'bg-pastel-purple/20 text-pastel-purple', icon: 'users' },
+          { title: 'Hadir Hari Ini', val: hadirToday, sub: `${totalSiswa ? Math.round((hadirToday / totalSiswa) * 100) : 0}% kehadiran`, bg: 'bg-mint-card', iconBg: 'bg-pastel-mint/25 text-emerald-600', icon: 'check-circle-2' },
+          { title: 'Izin / Sakit', val: izinSakitToday, sub: 'Tercatat hari ini', bg: 'bg-yellow-card', iconBg: 'bg-pastel-yellow/35 text-amber-600', icon: 'file-text' },
+          { title: 'Belum Hadir', val: belumHadir, sub: 'Perlu dipantau', bg: 'bg-pink-card', iconBg: 'bg-pastel-pink/30 text-rose-500', icon: 'clock' },
+        ] : [
+          { title: 'Total Hadir', val: myHadir, sub: 'Tepat waktu', bg: 'bg-mint-card', iconBg: 'bg-pastel-mint/25 text-emerald-600', icon: 'check-circle-2' },
+          { title: 'Terlambat', val: myTelat, sub: 'Perlu lebih awal', bg: 'bg-pink-card', iconBg: 'bg-pastel-pink/30 text-rose-500', icon: 'clock' },
+          { title: 'Izin / Sakit', val: myIzin, sub: 'Total tercatat', bg: 'bg-yellow-card', iconBg: 'bg-pastel-yellow/35 text-amber-600', icon: 'file-text' },
+          { title: 'Kelas Kamu', val: this.user.kelas || '-', sub: `NIS ${this.user.nis}`, bg: 'bg-lavender-card', iconBg: 'bg-pastel-purple/20 text-pastel-purple', icon: 'graduation-cap' },
+        ];
+
+        // Progress Per Kelas
+        const kelasMap = {};
+        this.db.siswa.forEach((s) => {
+          if (!kelasMap[s.kelas]) kelasMap[s.kelas] = { total: 0, hadir: 0 };
+          kelasMap[s.kelas].total++;
+        });
+        todayLogs.forEach((p) => {
+          if ((p.status === 'Hadir' || p.status === 'Terlambat') && kelasMap[p.kelas]) {
+            kelasMap[p.kelas].hadir++;
+          }
+        });
+        const barColors = ['bg-pastel-purple', 'bg-pastel-pink', 'bg-pastel-mint', 'bg-pastel-yellow'];
+        const kelasProgressHTML = Object.entries(kelasMap).map(([kls, st], i) => {
+          const pct = st.total ? Math.round((st.hadir / st.total) * 100) : 0;
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="text-ink">${kls}</span>
+                <span class="text-ink-muted">${st.hadir}/${st.total} siswa (${pct}%)</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#F2ECF9] rounded-full overflow-hidden">
+                <div class="h-full ${barColors[i % barColors.length]} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const recentLogs = (isAdmin ? todayLogs : myLogs).slice(0, 5);
+        const recentHTML = recentLogs.length ? recentLogs.map((p) => `
+          <div class="flex items-center justify-between gap-3 py-2.5 border-b border-border-soft/60 last:border-0">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-2xl bg-lavender-card text-pastel-purple flex items-center justify-center shrink-0">
+                <i data-lucide="user-check" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-ink truncate">${p.nama_siswa}</div>
+                <div class="text-[11px] text-ink-muted">${formatDateID(p.tanggal)} · ${p.waktu}</div>
+              </div>
+            </div>
+            ${this.statusBadge(p.status)}
+          </div>
+        `).join('') : '<p class="text-xs text-ink-muted py-4 text-center">Belum ada aktivitas presensi hari ini.</p>';
+
+        return `
+          <div class="space-y-5">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+              ${kpiCards.map((c) => `
+                <div class="clay-card ${c.bg} p-4 md:p-5 flex items-center gap-3.5 hover:-translate-y-0.5">
+                  <div class="w-12 h-12 rounded-2xl ${c.iconBg} flex items-center justify-center shrink-0 shadow-clay-sm">
+                    <i data-lucide="${c.icon}" class="w-6 h-6"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-ink-muted truncate">${c.title}</p>
+                    <p class="text-2xl font-extrabold text-ink leading-tight">${c.val}</p>
+                    <p class="text-[10px] font-bold text-ink-soft truncate">${c.sub}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5">
+              <div class="lg:col-span-8 clay-card p-5">
+                <div class="flex items-center justify-between mb-4">
+                  <h2 class="text-base font-extrabold text-ink">Grafik Kehadiran Mingguan</h2>
+                  <span class="px-3 py-1 rounded-full bg-lavender-card text-pastel-purple text-[11px] font-bold">Kelas ${this.db.settings.nama_kelas || 'VII-A'}</span>
+                </div>
+                <div class="h-56 w-full">
+                  <canvas id="attendance-chart"></canvas>
+                </div>
+              </div>
+
+              <div class="lg:col-span-4 clay-card p-5 flex flex-col justify-between">
+                <div>
+                  <h2 class="text-base font-extrabold text-ink mb-3">Progress Kelas</h2>
+                  <div class="space-y-3">${kelasProgressHTML || '<p class="text-xs text-ink-muted">Belum ada data siswa.</p>'}</div>
+                </div>
+                <div class="mt-5 p-4 rounded-2xl bg-gradient-to-br from-[#F4EEFC] to-[#FDF0F2] text-center">
+                  <p class="text-xs font-extrabold text-ink">Kerja bagus hari ini! 🎉</p>
+                  <p class="text-[11px] text-ink-muted mt-1">Jam masuk: <b>${this.db.settings.jam_masuk}</b> · Batas telat: <b>${this.db.settings.jam_terlambat}</b></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="clay-card p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base font-extrabold text-ink">Aktivitas Presensi Terbaru</h2>
+                <button onclick="app.navigate('rekap')" class="px-3 py-1.5 rounded-full bg-lavender-card text-pastel-purple text-[11px] font-bold hover:opacity-80 cursor-pointer">Lihat Semua</button>
+              </div>
+              <div>${recentHTML}</div>
+            </div>
+          </div>
+        `;
+      },
+
+      initDashboardChart() {
+        const canvas = document.getElementById('attendance-chart');
+        if (!canvas || typeof Chart === 'undefined') return;
+        if (this.chartInstance) {
+          this.chartInstance.destroy();
+        }
+        const labels = [];
+        const data = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const iso = d.toISOString().split('T')[0];
+          labels.push(d.toLocaleDateString('id-ID', { weekday: 'short' }));
+          const count = this.db.presensi.filter((p) => p.tanggal === iso && (p.status === 'Hadir' || p.status === 'Terlambat')).length;
+          data.push(count);
+        }
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 220);
+        grad.addColorStop(0, 'rgba(159, 132, 232, 0.35)');
+        grad.addColorStop(1, 'rgba(159, 132, 232, 0.02)');
+        this.chartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Hadir',
+              data,
+              borderColor: '#9F84E8',
+              backgroundColor: grad,
+              borderWidth: 3,
+              fill: true,
+              tension: 0.4,
+              pointBackgroundColor: '#9F84E8',
+              pointBorderColor: '#FFFFFF',
+              pointBorderWidth: 2,
+              pointRadius: 5,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { stepSize: 1, color: '#8E889F' }, grid: { color: '#F2ECF9' } },
+              x: { ticks: { color: '#8E889F' }, grid: { display: false } },
+            },
+          },
+        });
+      },
+
+      // ============================================================
+      // VIEW 2: SCAN QR PRESENSI (ADMIN)
+      // ============================================================
+      viewScanQR() {
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 clay-card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-lg font-extrabold text-ink">Scan QR Presensi</h2>
+                  <p class="text-xs text-ink-muted">Arahkan kamera ke kartu QR siswa untuk mencatat kehadiran.</p>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="app.startScanner()" class="px-4 py-2 rounded-full nav-item-active text-xs font-bold cursor-pointer">Mulai Kamera</button>
+                  <button onclick="app.stopScanner()" class="px-4 py-2 rounded-full bg-lavender-card text-ink-soft text-xs font-bold cursor-pointer">Stop</button>
+                </div>
+              </div>
+              <div id="qr-reader" class="w-full min-h-[260px] bg-[#F8F5FB] rounded-2xl flex items-center justify-center text-xs font-semibold text-ink-muted">
+                Klik "Mulai Kamera" untuk mengaktifkan pemindai QR
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 clay-card p-5">
+              <h3 class="text-base font-extrabold text-ink mb-1">Input Manual NIS</h3>
+              <p class="text-xs text-ink-muted mb-4">Gunakan jika kamera tidak tersedia atau QR sulit terbaca.</p>
+              <form onsubmit="app.handleManualScan(event)" class="space-y-3">
+                <input id="manual-nis" type="text" required placeholder="Masukkan NIS siswa (mis: 2026001)"
+                  class="w-full px-4 py-3 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-pastel-purple/40" />
+                <button type="submit" class="w-full py-3 rounded-full nav-item-active text-xs font-bold cursor-pointer">Catat Kehadiran</button>
+              </form>
+              <div id="scan-result" class="mt-4 hidden p-3.5 rounded-2xl text-xs font-bold"></div>
+            </div>
+          </div>
+        `;
+      },
+
+      startScanner() {
+        if (this.isScanning || typeof Html5Qrcode === 'undefined') return;
+        this.qrScanner = new Html5Qrcode('qr-reader');
+        this.isScanning = true;
+        this.qrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          (decodedText) => {
+            this.recordAttendanceByNIS(decodedText.trim());
+          },
+          () => {}
+        ).catch(() => {
+          this.isScanning = false;
+          this.toast('Tidak dapat mengakses kamera. Gunakan input manual NIS.', 'warning');
+        });
+      },
+
+      stopScanner() {
+        if (this.qrScanner && this.isScanning) {
+          this.qrScanner.stop().then(() => {
+            this.isScanning = false;
+          }).catch(() => {
+            this.isScanning = false;
+          });
+        }
+      },
+
+      handleManualScan(e) {
+        e.preventDefault();
+        const nis = document.getElementById('manual-nis').value.trim();
+        document.getElementById('manual-nis').value = '';
+        this.recordAttendanceByNIS(nis);
+      },
+
+      async recordAttendanceByNIS(nis) {
+        const siswa = this.db.siswa.find((s) => String(s.nis) === String(nis));
+        const resBox = document.getElementById('scan-result');
+        if (!siswa) {
+          playBeep(false);
+          this.toast(`NIS ${nis} tidak ditemukan!`, 'error');
+          if (resBox) {
+            resBox.className = 'mt-4 p-3.5 rounded-2xl text-xs font-bold bg-pink-card text-rose-700';
+            resBox.textContent = `NIS ${nis} tidak terdaftar.`;
+          }
+          return;
+        }
+        const today = todayStr();
+        const dup = this.db.presensi.find((p) => p.tanggal === today && String(p.nis) === String(nis));
+        if (dup) {
+          playBeep(false);
+          this.toast(`${siswa.nama_siswa} sudah tercatat hari ini (${dup.status}).`, 'warning');
+          return;
+        }
+        const waktu = nowTimeStr();
+        const status = waktu.slice(0, 5) > (this.db.settings.jam_terlambat || '07:15') ? 'Terlambat' : 'Hadir';
+        const record = {
+          id_presensi: 'PRS-' + Date.now(),
+          tanggal: today,
+          waktu,
+          nis: siswa.nis,
+          nama_siswa: siswa.nama_siswa,
+          kelas: siswa.kelas,
+          status,
+          keterangan: status === 'Terlambat' ? 'Melewati batas jam masuk' : 'Tepat waktu',
+          dicatat_oleh: this.user.username,
+        };
+        if (IS_PREVIEW) {
+          this.db.presensi.unshift(record);
+          this.saveDummyDB();
+          playBeep(true);
+          this.toast(`${siswa.nama_siswa} tercatat ${status}!`, 'success');
+          if (resBox) {
+            resBox.className = `mt-4 p-3.5 rounded-2xl text-xs font-bold ${status === 'Hadir' ? 'bg-mint-card text-emerald-700' : 'bg-yellow-card text-amber-700'}`;
+            resBox.textContent = `${siswa.nama_siswa} (${siswa.nis}) - ${status} pukul ${waktu}`;
+          }
+        } else {
+          this.showLoading(true, 'Mencatat presensi...');
+          const res = await this.apiCall('catatPresensi', record);
+          this.showLoading(false);
+          if (res && res.status === 'success') {
+            this.db.presensi.unshift(record);
+            playBeep(true);
+            this.toast(`${siswa.nama_siswa} tercatat ${status}!`, 'success');
+          } else {
+            playBeep(false);
+            this.toast((res && res.message) || 'Gagal mencatat presensi.', 'error');
+          }
+        }
+      },
+
+      // ============================================================
+      // VIEW 3: KARTU QR SAYA (SISWA)
+      // ============================================================
+      viewKartuQR() {
+        return `
+          <div class="max-w-sm mx-auto clay-card p-6 text-center">
+            <h2 class="text-lg font-extrabold text-ink">Kartu QR Digital Saya</h2>
+            <p class="text-xs text-ink-muted mb-5">Tunjukkan kode ini kepada Guru Piket saat presensi.</p>
+            <div class="bg-white rounded-3xl p-5 inline-block border border-border-soft shadow-clay-sm mb-4">
+              <div id="my-qr-box"></div>
+            </div>
+            <h3 class="text-base font-extrabold text-ink">${this.user.nama_lengkap}</h3>
+            <p class="text-xs text-ink-muted mb-4">NIS: <b>${this.user.nis}</b> · Kelas ${this.user.kelas || this.db.settings.nama_kelas}</p>
+            <button onclick="app.printQRCard('${this.user.nis}','${this.user.nama_lengkap}','${this.user.kelas || this.db.settings.nama_kelas}')" class="w-full py-3 rounded-full nav-item-active text-xs font-bold cursor-pointer">Cetak Kartu QR</button>
+          </div>
+        `;
+      },
+
+      renderMyQRCode() {
+        const box = document.getElementById('my-qr-box');
+        if (box && typeof QRCode !== 'undefined') {
+          box.innerHTML = '';
+          new QRCode(box, { text: String(this.user.nis), width: 180, height: 180, colorDark: '#2D283E', colorLight: '#FFFFFF' });
+        }
+      },
+
+      // ============================================================
+      // VIEW 4: DATA SISWA (ADMIN)
+      // ============================================================
+      viewDataSiswa() {
+        const list = this.db.siswa.filter((s) =>
+          !this.searchQuery ||
+          String(s.nama_siswa).toLowerCase().includes(this.searchQuery) ||
+          String(s.nis).toLowerCase().includes(this.searchQuery)
+        );
+        return `
+          <div class="clay-card p-5 md:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 class="text-lg font-extrabold text-ink">Data Siswa Kelas ${this.db.settings.nama_kelas || 'VII-A'}</h2>
+                <p class="text-xs text-ink-muted">Kelola daftar siswa dan cetak kartu QR presensi.</p>
+              </div>
+              <button onclick="app.openSiswaModal()" class="px-5 py-2.5 rounded-full nav-item-active text-xs font-bold flex items-center gap-2 self-start sm:self-auto cursor-pointer">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Siswa
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-[11px] font-bold text-ink-muted uppercase border-b border-border-soft">
+                    <th class="py-3 px-3">NIS</th>
+                    <th class="py-3 px-3">Nama Siswa</th>
+                    <th class="py-3 px-3">Kelas</th>
+                    <th class="py-3 px-3">JK</th>
+                    <th class="py-3 px-3">No. HP Ortu</th>
+                    <th class="py-3 px-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-soft/60 text-xs">
+                  ${list.map((s) => `
+                    <tr class="hover:bg-[#FAF7FD] transition">
+                      <td class="py-3 px-3 font-bold text-pastel-purple">${s.nis}</td>
+                      <td class="py-3 px-3 font-bold text-ink">${s.nama_siswa}</td>
+                      <td class="py-3 px-3 text-ink-soft">${s.kelas}</td>
+                      <td class="py-3 px-3 text-ink-soft">${s.jenis_kelamin}</td>
+                      <td class="py-3 px-3 text-ink-muted">${s.no_hp_ortu || '-'}</td>
+                      <td class="py-3 px-3 text-right">
+                        <div class="inline-flex items-center gap-1.5">
+                          <button onclick="app.showQRModal('${s.nis}','${s.nama_siswa}','${s.kelas}')" title="Lihat QR"
+                            class="w-8 h-8 rounded-xl bg-lavender-card text-pastel-purple flex items-center justify-center hover:opacity-80 cursor-pointer">
+                            <i data-lucide="qr-code" class="w-4 h-4"></i>
+                          </button>
+                          <button onclick="app.deleteSiswa('${s.nis}')" title="Hapus"
+                            class="w-8 h-8 rounded-xl bg-pink-card text-rose-500 flex items-center justify-center hover:opacity-80 cursor-pointer">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="6" class="py-8 text-center text-ink-muted">Belum ada data siswa.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      },
+
+      // ============================================================
+      // VIEW 5: REKAP PRESENSI
+      // ============================================================
+      viewRekap() {
+        const isAdmin = this.user.role === 'admin';
+        const list = (isAdmin ? this.db.presensi : this.db.presensi.filter((p) => p.nis === this.user.nis))
+          .filter((p) => !this.searchQuery || String(p.nama_siswa).toLowerCase().includes(this.searchQuery) || String(p.nis).toLowerCase().includes(this.searchQuery));
+        return `
+          <div class="clay-card p-5 md:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 class="text-lg font-extrabold text-ink">${isAdmin ? 'Rekap Presensi' : 'Riwayat Presensi Saya'}</h2>
+                <p class="text-xs text-ink-muted">Daftar kehadiran lengkap yang tercatat di sistem.</p>
+              </div>
+              ${isAdmin ? `<button onclick="app.exportCSV()" class="px-5 py-2.5 rounded-full bg-mint-card text-emerald-700 text-xs font-bold flex items-center gap-2 self-start sm:self-auto cursor-pointer"><i data-lucide="download" class="w-4 h-4"></i> Export CSV</button>` : ''}
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-[11px] font-bold text-ink-muted uppercase border-b border-border-soft">
+                    <th class="py-3 px-3">Tanggal</th>
+                    <th class="py-3 px-3">Waktu</th>
+                    <th class="py-3 px-3">NIS</th>
+                    <th class="py-3 px-3">Nama Siswa</th>
+                    <th class="py-3 px-3">Status</th>
+                    <th class="py-3 px-3">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-soft/60 text-xs">
+                  ${list.map((p) => `
+                    <tr class="hover:bg-[#FAF7FD] transition">
+                      <td class="py-3 px-3 font-semibold text-ink">${formatDateID(p.tanggal)}</td>
+                      <td class="py-3 px-3 text-ink-muted">${p.waktu}</td>
+                      <td class="py-3 px-3 font-bold text-pastel-purple">${p.nis}</td>
+                      <td class="py-3 px-3 font-bold text-ink">${p.nama_siswa}</td>
+                      <td class="py-3 px-3">${this.statusBadge(p.status)}</td>
+                      <td class="py-3 px-3 text-ink-muted">${p.keterangan || '-'}</td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="6" class="py-8 text-center text-ink-muted">Belum ada data presensi.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      },
+
+      exportCSV() {
+        const headers = ['Tanggal', 'Waktu', 'NIS', 'Nama Siswa', 'Kelas', 'Status', 'Keterangan'];
+        const rows = this.db.presensi.map((p) => [p.tanggal, p.waktu, p.nis, `"${p.nama_siswa}"`, p.kelas, p.status, `"${p.keterangan || ''}"`]);
+        const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rekap-presensi-${todayStr()}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.toast('File CSV berhasil diunduh.', 'success');
+      },
+
+      // ============================================================
+      // VIEW 6: IZIN / PENGINGAT
+      // ============================================================
+      viewIzin() {
+        const izinList = this.db.presensi.filter((p) => p.status === 'Izin' || p.status === 'Sakit');
+        return `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 clay-card p-5">
+              <h2 class="text-base font-extrabold text-ink mb-1">Ajukan Izin / Sakit</h2>
+              <p class="text-xs text-ink-muted mb-4">Kirim keterangan ketidakhadiran untuk hari ini.</p>
+              <form onsubmit="app.submitIzin(event)" class="space-y-3">
+                <div>
+                  <label class="text-xs font-bold text-ink-soft">NIS Siswa</label>
+                  <input id="iz-nis" type="text" required value="${this.user.role === 'peserta' ? this.user.nis : ''}" placeholder="Masukkan NIS"
+                    class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold" />
+                </div>
+                <div>
+                  <label class="text-xs font-bold text-ink-soft">Jenis Keterangan</label>
+                  <select id="iz-status" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold">
+                    <option value="Izin">Izin</option>
+                    <option value="Sakit">Sakit</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs font-bold text-ink-soft">Alasan</label>
+                  <textarea id="iz-ket" rows="3" required placeholder="Tulis alasan singkat..."
+                    class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold"></textarea>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-full nav-item-active text-xs font-bold cursor-pointer">Kirim Keterangan</button>
+              </form>
+            </div>
+            <div class="lg:col-span-7 clay-card p-5">
+              <h2 class="text-base font-extrabold text-ink mb-4">Daftar Izin / Sakit</h2>
+              <div class="space-y-2.5">
+                ${izinList.map((p) => `
+                  <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FAF7FD]">
+                    <div>
+                      <div class="text-xs font-bold text-ink">${p.nama_siswa} (${p.nis})</div>
+                      <div class="text-[11px] text-ink-muted">${formatDateID(p.tanggal)} · ${p.keterangan}</div>
+                    </div>
+                    ${this.statusBadge(p.status)}
+                  </div>
+                `).join('') || '<p class="text-xs text-ink-muted text-center py-6">Belum ada pengajuan izin/sakit.</p>'}
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      async submitIzin(e) {
+        e.preventDefault();
+        const nis = document.getElementById('iz-nis').value.trim();
+        const siswa = this.db.siswa.find((s) => String(s.nis) === String(nis));
+        if (!siswa) {
+          this.toast('NIS tidak ditemukan!', 'error');
+          return;
+        }
+        const record = {
+          id_presensi: 'PRS-' + Date.now(),
+          tanggal: todayStr(),
+          waktu: nowTimeStr(),
+          nis: siswa.nis,
+          nama_siswa: siswa.nama_siswa,
+          kelas: siswa.kelas,
+          status: document.getElementById('iz-status').value,
+          keterangan: document.getElementById('iz-ket').value.trim(),
+          dicatat_oleh: this.user.username,
+        };
+        if (IS_PREVIEW) {
+          this.db.presensi.unshift(record);
+          this.saveDummyDB();
+          this.updateNotifBadge();
+          this.toast('Pengajuan izin berhasil dicatat.', 'success');
+          this.renderView();
+        } else {
+          this.showLoading(true, 'Menyimpan pengajuan...');
+          const res = await this.apiCall('catatPresensi', record);
+          this.showLoading(false);
+          if (res && res.status === 'success') {
+            this.db.presensi.unshift(record);
+            this.updateNotifBadge();
+            this.toast('Pengajuan izin tersimpan di Google Sheets.', 'success');
+            this.renderView();
+          } else {
+            this.toast((res && res.message) || 'Gagal menyimpan izin.', 'error');
+          }
+        }
+      },
+
+      openSiswaModal() {
+        this.openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-extrabold text-ink">Tambah Siswa Baru</h3>
+            <button onclick="app.closeModal()" class="p-1.5 rounded-full bg-lavender-card text-ink-soft cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <form onsubmit="app.saveNewSiswa(event)" class="space-y-3">
+            <div>
+              <label class="text-xs font-bold text-ink-soft">NIS (Sekaligus Isi QR)</label>
+              <input id="f-nis" required type="text" placeholder="Contoh: 2026009" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-pastel-purple/40" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink-soft">Nama Lengkap Siswa</label>
+              <input id="f-nama" required type="text" placeholder="Masukkan nama siswa" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-pastel-purple/40" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-bold text-ink-soft">Kelas (Otomatis 1 Kelas)</label>
+                <input id="f-kelas" required type="text" value="${this.db.settings.nama_kelas || 'VII-A'}" readonly class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#EFEAF5] border border-border-soft text-xs font-bold text-ink-muted focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-bold text-ink-soft">Jenis Kelamin</label>
+                <select id="f-jk" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold focus:outline-none">
+                  <option value="L">Laki-laki (L)</option>
+                  <option value="P">Perempuan (P)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink-soft">No. HP Orang Tua</label>
+              <input id="f-hp" type="text" placeholder="0812..." class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-pastel-purple/40" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-full nav-item-active text-xs font-bold mt-2 cursor-pointer">Simpan Data Siswa</button>
+          </form>
+        `);
+      },
+
+      async saveNewSiswa(e) {
+        e.preventDefault();
+        const data = {
+          nis: document.getElementById('f-nis').value.trim(),
+          nama_siswa: document.getElementById('f-nama').value.trim(),
+          kelas: document.getElementById('f-kelas').value.trim(),
+          jenis_kelamin: document.getElementById('f-jk').value,
+          no_hp_ortu: document.getElementById('f-hp').value.trim(),
+          status_aktif: 'Aktif',
+        };
+        if (this.db.siswa.some((s) => String(s.nis) === data.nis)) {
+          this.toast('NIS sudah terdaftar!', 'error');
+          return;
+        }
+        if (IS_PREVIEW) {
+          this.db.siswa.push(data);
+          this.saveDummyDB();
+          this.closeModal();
+          this.toast(`Siswa ${data.nama_siswa} berhasil ditambahkan.`, 'success');
+          this.renderView();
+        } else {
+          this.showLoading(true, 'Menyimpan siswa...');
+          const res = await this.apiCall('tambahSiswa', data);
+          this.showLoading(false);
+          if (res && res.status === 'success') {
+            this.db.siswa.push(data);
+            this.closeModal();
+            this.toast('Siswa berhasil disimpan ke Google Sheets.', 'success');
+            this.renderView();
+          } else {
+            this.toast((res && res.message) || 'Gagal menambah siswa.', 'error');
+          }
+        }
+      },
+
+      async deleteSiswa(nis) {
+        if (IS_PREVIEW) {
+          this.db.siswa = this.db.siswa.filter((s) => String(s.nis) !== String(nis));
+          this.saveDummyDB();
+          this.toast('Data siswa berhasil dihapus.', 'info');
+          this.renderView();
+        } else {
+          this.showLoading(true, 'Menghapus data...');
+          const res = await this.apiCall('hapusSiswa', { nis });
+          this.showLoading(false);
+          if (res && res.status === 'success') {
+            this.db.siswa = this.db.siswa.filter((s) => String(s.nis) !== String(nis));
+            this.toast('Siswa dihapus dari Google Sheets.', 'info');
+            this.renderView();
+          }
+        }
+      },
+
+      showQRModal(nis, nama, kelas) {
+        this.openModal(`
+          <div class="text-center">
+            <h3 class="text-lg font-extrabold text-ink mb-0.5">${nama}</h3>
+            <p class="text-xs text-ink-muted mb-4">NIS: ${nis} · Kelas ${kelas}</p>
+            <div class="bg-white rounded-3xl p-4 inline-block border border-border-soft shadow-clay-sm mb-4">
+              <div id="modal-qr-box"></div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="app.printQRCard('${nis}','${nama}','${kelas}')" class="flex-1 py-2.5 rounded-full nav-item-active text-xs font-bold cursor-pointer">Cetak Kartu</button>
+              <button onclick="app.closeModal()" class="flex-1 py-2.5 rounded-full bg-lavender-card text-ink-soft text-xs font-bold cursor-pointer">Tutup</button>
+            </div>
+          </div>
+        `);
+        new QRCode(document.getElementById('modal-qr-box'), { text: String(nis), width: 170, height: 170, colorDark: '#2D283E', colorLight: '#FFFFFF' });
+      },
+
+      printQRCard(nis, nama, kelas) {
+        const area = document.getElementById('print-area');
+        area.innerHTML = `
+          <div style="max-width:300px;margin:40px auto;padding:24px;border:2px solid #9F84E8;border-radius:24px;text-align:center;font-family:sans-serif;">
+            <h3 style="margin:0;color:#2D283E;">${this.db.settings.nama_sekolah}</h3>
+            <p style="font-size:12px;color:#8E889F;margin:4px 0 16px;">Kartu Presensi QR Siswa</p>
+            <div id="print-qr-inner" style="display:flex;justify-content:center;margin-bottom:14px;"></div>
+            <h2 style="margin:0;font-size:18px;color:#2D283E;">${nama}</h2>
+            <p style="margin:4px 0 0;font-size:13px;color:#4A4458;">NIS: <b>${nis}</b> · Kelas ${kelas}</p>
+          </div>
+        `;
+        new QRCode(document.getElementById('print-qr-inner'), { text: String(nis), width: 160, height: 160 });
+        setTimeout(() => window.print(), 300);
+      },
+
+      // ============================================================
+      // VIEW 6B: MANAJEMEN USER (ADMIN)
+      // ============================================================
+      viewUsers() {
+        const list = (this.db.users || []).filter((u) =>
+          !this.searchQuery ||
+          String(u.nama_lengkap).toLowerCase().includes(this.searchQuery) ||
+          String(u.username).toLowerCase().includes(this.searchQuery) ||
+          String(u.role).toLowerCase().includes(this.searchQuery)
+        );
+        return `
+          <div class="clay-card p-5 md:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 class="text-lg font-extrabold text-ink">Manajemen User</h2>
+                <p class="text-xs text-ink-muted">Kelola akun login Admin/Guru dan Siswa untuk kelas ${this.db.settings.nama_kelas || 'VII-A'}</p>
+              </div>
+              <button onclick="app.openUserModal()" class="px-5 py-2.5 rounded-full nav-item-active text-xs font-bold flex items-center gap-2 self-start sm:self-auto cursor-pointer">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah User
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-[11px] font-bold text-ink-muted uppercase border-b border-border-soft">
+                    <th class="py-3 px-3">Username</th>
+                    <th class="py-3 px-3">Nama Lengkap</th>
+                    <th class="py-3 px-3">Role</th>
+                    <th class="py-3 px-3">NIS</th>
+                    <th class="py-3 px-3">Kelas</th>
+                    <th class="py-3 px-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-soft/60 text-xs">
+                  ${list.map((u) => `
+                    <tr class="hover:bg-[#FAF7FD] transition">
+                      <td class="py-3 px-3 font-bold text-pastel-purple">${u.username}</td>
+                      <td class="py-3 px-3 font-bold text-ink">${u.nama_lengkap}</td>
+                      <td class="py-3 px-3">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${u.role === 'admin' ? 'bg-lavender-card text-pastel-purple' : 'bg-mint-card text-emerald-700'}">${u.role === 'admin' ? 'Admin / Guru' : 'Siswa'}</span>
+                      </td>
+                      <td class="py-3 px-3 text-ink-soft">${u.nis || '-'}</td>
+                      <td class="py-3 px-3 text-ink-muted">${u.kelas || '-'}</td>
+                      <td class="py-3 px-3 text-right">
+                        <div class="inline-flex items-center gap-1.5">
+                          <button onclick="app.openUserModal('${u.id_user}')" title="Edit User"
+                            class="w-8 h-8 rounded-xl bg-yellow-card text-amber-600 flex items-center justify-center hover:opacity-80 cursor-pointer">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                          </button>
+                          <button onclick="app.deleteUser('${u.id_user}')" title="Hapus User"
+                            class="w-8 h-8 rounded-xl bg-pink-card text-rose-500 flex items-center justify-center hover:opacity-80 cursor-pointer">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('') || '<tr><td colspan="6" class="py-8 text-center text-ink-muted">Belum ada data user.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      },
+
+      openUserModal(idUser = '') {
+        const existing = idUser ? (this.db.users || []).find((u) => String(u.id_user) === String(idUser)) : null;
+        this.openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-extrabold text-ink">${existing ? 'Edit User' : 'Tambah User Baru'}</h3>
+            <button onclick="app.closeModal()" class="p-1.5 rounded-full bg-lavender-card text-ink-soft cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <form onsubmit="app.saveUser(event, '${idUser}')" class="space-y-3">
+            <div>
+              <label class="text-xs font-bold text-ink-soft">Username</label>
+              <input id="u-username" required type="text" value="${existing ? existing.username : ''}" placeholder="Mis: walikelas / 2026009" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-pastel-purple/40" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink-soft">Password</label>
+              <input id="u-password" required type="text" value="${existing ? existing.password : ''}" placeholder="Masukkan password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-pastel-purple/40" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink-soft">Nama Lengkap</label>
+              <input id="u-nama" required type="text" value="${existing ? existing.nama_lengkap : ''}" placeholder="Nama lengkap pengguna" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-pastel-purple/40" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-bold text-ink-soft">Role</label>
+                <select id="u-role" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold">
+                  <option value="admin" ${existing && existing.role === 'admin' ? 'selected' : ''}>Admin / Guru</option>
+                  <option value="peserta" ${existing && existing.role === 'peserta' ? 'selected' : ''}>Siswa / Peserta</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-ink-soft">NIS (Opsional)</label>
+                <input id="u-nis" type="text" value="${existing ? existing.nis : '-'}" placeholder="-" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-ink-soft">Kelas</label>
+              <input id="u-kelas" type="text" value="${existing ? existing.kelas : (this.db.settings.nama_kelas || 'VII-A')}" readonly class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#EFEAF5] border border-border-soft text-xs font-bold text-ink-muted" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-full nav-item-active text-xs font-bold mt-2 cursor-pointer">${existing ? 'Simpan Perubahan' : 'Tambah User'}</button>
+          </form>
+        `);
+      },
+
+      async saveUser(e, idUser = '') {
+        e.preventDefault();
+        const data = {
+          id_user: idUser || ('USR-' + Date.now()),
+          username: document.getElementById('u-username').value.trim(),
+          password: document.getElementById('u-password').value.trim(),
+          nama_lengkap: document.getElementById('u-nama').value.trim(),
+          role: document.getElementById('u-role').value,
+          nis: document.getElementById('u-nis').value.trim() || '-',
+          kelas: document.getElementById('u-kelas').value.trim(),
+          foto_url: `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(document.getElementById('u-nama').value.trim())}&backgroundColor=f4eefc`,
+        };
+
+        if (!idUser && this.db.users.some((u) => String(u.username).toLowerCase() === data.username.toLowerCase())) {
+          this.toast('Username sudah digunakan!', 'error');
+          return;
+        }
+
+        if (IS_PREVIEW) {
+          if (idUser) {
+            const idx = this.db.users.findIndex((u) => String(u.id_user) === String(idUser));
+            if (idx > -1) this.db.users[idx] = { ...this.db.users[idx], ...data };
+            if (String(this.user.id_user) === String(idUser)) {
+              this.user = { ...this.user, ...data };
+              localStorage.setItem('sipresensi_user', JSON.stringify(this.user));
+              this.refreshProfileUI();
+            }
+          } else {
+            this.db.users.push(data);
+          }
+          this.saveDummyDB();
+          this.closeModal();
+          this.toast(idUser ? 'Data user diperbarui.' : 'User baru berhasil ditambahkan.', 'success');
+          this.renderView();
+        } else {
+          this.showLoading(true, 'Menyimpan user...');
+          const res = await this.apiCall('simpanUser', data);
+          this.showLoading(false);
+          if (res && res.status === 'success') {
+            if (idUser) {
+              const idx = this.db.users.findIndex((u) => String(u.id_user) === String(idUser));
+              if (idx > -1) this.db.users[idx] = { ...this.db.users[idx], ...data };
+              if (String(this.user.id_user) === String(idUser)) {
+                this.user = { ...this.user, ...data };
+                localStorage.setItem('sipresensi_user', JSON.stringify(this.user));
+                this.refreshProfileUI();
+              }
+            } else {
+              this.db.users.push(data);
+            }
+            this.closeModal();
+            this.toast('User tersimpan di Google Sheets.', 'success');
+            this.renderView();
+          } else {
+            this.toast((res && res.message) || 'Gagal menyimpan user.', 'error');
+          }
+        }
+      },
+
+      refreshProfileUI() {
+        if (!this.user) return;
+        const avatar = this.user.foto_url || `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(this.user.nama_lengkap)}&backgroundColor=f4eefc`;
+        document.getElementById('sidebar-avatar').src = avatar;
+        document.getElementById('topbar-avatar').src = avatar;
+        document.getElementById('sidebar-name').textContent = this.user.nama_lengkap;
+        const hour = new Date().getHours();
+        const greet = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam';
+        document.getElementById('topbar-greeting').textContent = `${greet}, ${this.user.nama_lengkap.split(' ')[0]}! ☁️`;
+      },
+
+      openProfileModal() {
+        if (!this.user) return;
+        this.openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-extrabold text-ink">Ubah Nama Profil</h3>
+            <button onclick="app.closeModal()" class="p-1.5 rounded-full bg-lavender-card text-ink-soft cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <form onsubmit="app.saveProfileName(event)" class="space-y-3">
+            <div>
+              <label class="text-xs font-bold text-ink-soft">Nama Lengkap</label>
+              <input id="profile-name-input" required type="text" value="${this.user.nama_lengkap}" placeholder="Masukkan nama baru" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-pastel-purple/40" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-full nav-item-active text-xs font-bold mt-2 cursor-pointer">Simpan Perubahan</button>
+          </form>
+        `);
+      },
+
+      async saveProfileName(e) {
+        e.preventDefault();
+        const newName = document.getElementById('profile-name-input').value.trim();
+        if (!newName) return;
+
+        const updatedUser = {
+          ...this.user,
+          nama_lengkap: newName,
+          foto_url: `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(newName)}&backgroundColor=f4eefc`,
+        };
+
+        if (IS_PREVIEW) {
+          this.user = updatedUser;
+          localStorage.setItem('sipresensi_user', JSON.stringify(this.user));
+          const idx = this.db.users.findIndex((u) => String(u.id_user) === String(this.user.id_user));
+          if (idx > -1) this.db.users[idx] = { ...this.db.users[idx], nama_lengkap: newName, foto_url: updatedUser.foto_url };
+          this.saveDummyDB();
+          this.refreshProfileUI();
+          this.closeModal();
+          this.toast('Nama profil berhasil diperbarui!', 'success');
+          if (this.currentView === 'users' || this.currentView === 'kartu-qr') this.renderView();
+        } else {
+          this.showLoading(true, 'Menyimpan profil...');
+          const existing = (this.db.users || []).find((u) => String(u.id_user) === String(this.user.id_user)) || this.user;
+          const payload = { ...existing, ...updatedUser };
+          const res = await this.apiCall('simpanUser', payload);
+          this.showLoading(false);
+          if (res && res.status === 'success') {
+            this.user = updatedUser;
+            localStorage.setItem('sipresensi_user', JSON.stringify(this.user));
+            const idx = this.db.users.findIndex((u) => String(u.id_user) === String(this.user.id_user));
+            if (idx > -1) this.db.users[idx] = { ...this.db.users[idx], ...updatedUser };
+            this.refreshProfileUI();
+            this.closeModal();
+            this.toast('Nama profil tersimpan di Google Sheets!', 'success');
+            if (this.currentView === 'users' || this.currentView === 'kartu-qr') this.renderView();
+          } else {
+            this.toast((res && res.message) || 'Gagal menyimpan profil.', 'error');
+          }
+        }
+      },
+
+      async deleteUser(idUser) {
+        if (String(idUser) === String(this.user.id_user)) {
+          this.toast('Tidak dapat menghapus akun yang sedang digunakan.', 'warning');
+          return;
+        }
+        if (IS_PREVIEW) {
+          this.db.users = this.db.users.filter((u) => String(u.id_user) !== String(idUser));
+          this.saveDummyDB();
+          this.toast('User berhasil dihapus.', 'info');
+          this.renderView();
+        } else {
+          this.showLoading(true, 'Menghapus user...');
+          const res = await this.apiCall('hapusUser', { id_user: idUser });
+          this.showLoading(false);
+          if (res && res.status === 'success') {
+            this.db.users = this.db.users.filter((u) => String(u.id_user) !== String(idUser));
+            this.toast('User dihapus dari Google Sheets.', 'info');
+            this.renderView();
+          } else {
+            this.toast((res && res.message) || 'Gagal menghapus user.', 'error');
+          }
+        }
+      },
+
+      // ============================================================
+      // VIEW 7: PENGATURAN (ADMIN)
+      // ============================================================
+      viewPengaturan() {
+        return `
+          <div class="max-w-2xl clay-card p-6">
+            <h2 class="text-lg font-extrabold text-ink mb-1">Pengaturan Aplikasi</h2>
+            <p class="text-xs text-ink-muted mb-5">Sesuaikan identitas sekolah, kelas tunggal, dan batas jam keterlambatan otomatis.</p>
+            <form onsubmit="app.saveSettings(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-xs font-bold text-ink-soft">Nama Sekolah / Instansi</label>
+                  <input id="set-sekolah" type="text" value="${this.db.settings.nama_sekolah}" required class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold" />
+                </div>
+                <div>
+                  <label class="text-xs font-bold text-ink-soft">Nama Kelas (1 Kelas)</label>
+                  <input id="set-kelas" type="text" value="${this.db.settings.nama_kelas || 'VII-A'}" required class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="text-xs font-bold text-ink-soft">Jam Masuk</label>
+                  <input id="set-masuk" type="time" value="${this.db.settings.jam_masuk}" required class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold" />
+                </div>
+                <div>
+                  <label class="text-xs font-bold text-ink-soft">Batas Terlambat</label>
+                  <input id="set-telat" type="time" value="${this.db.settings.jam_terlambat}" required class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold" />
+                </div>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-ink-soft">Pesan Sambutan Dashboard</label>
+                <input id="set-pesan" type="text" value="${this.db.settings.pesan_dashboard}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-[#F8F5FB] border border-border-soft text-xs font-semibold" />
+              </div>
+              <button type="submit" class="px-6 py-3 rounded-full nav-item-active text-xs font-bold cursor-pointer">Simpan Pengaturan</button>
+            </form>
+          </div>
+        `;
+      },
+
+      async saveSettings(e) {
+        e.preventDefault();
+        const newSet = {
+          nama_sekolah: document.getElementById('set-sekolah').value.trim(),
+          nama_kelas: document.getElementById('set-kelas').value.trim(),
+          jam_masuk: document.getElementById('set-masuk').value,
+          jam_terlambat: document.getElementById('set-telat').value,
+          pesan_dashboard: document.getElementById('set-pesan').value.trim(),
+        };
+        this.db.settings = { ...this.db.settings, ...newSet };
+        if (IS_PREVIEW) {
+          this.saveDummyDB();
+          document.getElementById('topbar-subtitle').textContent = newSet.pesan_dashboard;
+          this.toast('Pengaturan berhasil diperbarui!', 'success');
+        } else {
+          this.showLoading(true, 'Menyimpan pengaturan...');
+          const res = await this.apiCall('simpanPengaturan', newSet);
+          this.showLoading(false);
+          if (res && res.status === 'success') {
+            document.getElementById('topbar-subtitle').textContent = newSet.pesan_dashboard;
+            this.toast('Pengaturan tersimpan di Google Sheets!', 'success');
+          }
+        }
+      },
+
+      // Helpers UI
+      statusBadge(status) {
+        const map = {
+          Hadir: 'bg-mint-card text-emerald-700',
+          Terlambat: 'bg-pink-card text-rose-600',
+          Izin: 'bg-yellow-card text-amber-700',
+          Sakit: 'bg-lavender-card text-pastel-purple',
+          Alpha: 'bg-rose-100 text-rose-700',
+        };
+        return `<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold whitespace-nowrap ${map[status] || 'bg-gray-100 text-gray-600'}">${status}</span>`;
+      },
+
+      openModal(html) {
+        document.getElementById('modal-content').innerHTML = html;
+        const b = document.getElementById('modal-backdrop');
+        b.classList.remove('hidden');
+        b.classList.add('flex');
+        lucide.createIcons();
+      },
+
+      closeModal() {
+        const b = document.getElementById('modal-backdrop');
+        b.classList.add('hidden');
+        b.classList.remove('flex');
+      },
+    };
+
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
+</body>
+</html>

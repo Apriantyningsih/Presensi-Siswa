@@ -1235,6 +1235,7 @@
                     <th class="py-3 px-3">Nama Siswa</th>
                     <th class="py-3 px-3">Status</th>
                     <th class="py-3 px-3">Keterangan</th>
+                    ${isAdmin ? '<th class="py-3 px-3 text-right">Aksi</th>' : ''}
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-border-soft/60 text-xs">
@@ -1246,13 +1247,101 @@
                       <td class="py-3 px-3 font-bold text-ink">${p.nama_siswa}</td>
                       <td class="py-3 px-3">${this.statusBadge(p.status)}</td>
                       <td class="py-3 px-3 text-ink-muted">${p.keterangan || '-'}</td>
+                      ${isAdmin ? `<td class="py-3 px-3">
+                        <div class="flex justify-end gap-1.5">
+                          <button onclick="app.showEditPresensi('${p.id_presensi}')" title="Edit" class="p-2 rounded-full bg-lavender-card text-pastel-purple cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                          <button onclick="app.confirmHapusPresensi('${p.id_presensi}')" title="Hapus" class="p-2 rounded-full bg-pink-card text-rose-700 cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                      </td>` : ''}
                     </tr>
-                  `).join('') || '<tr><td colspan="6" class="py-8 text-center text-ink-muted">Belum ada data presensi.</td></tr>'}
+                  `).join('') || '<tr><td colspan="${isAdmin ? 7 : 6}" class="py-8 text-center text-ink-muted">Belum ada data presensi.</td></tr>'}
                 </tbody>
               </table>
             </div>
           </div>
         `;
+      },
+
+      findPresensi(id) {
+        return this.db.presensi.find((p) => String(p.id_presensi) === String(id));
+      },
+
+      showEditPresensi(id) {
+        const p = this.findPresensi(id);
+        if (!p || this.user.role !== 'admin') return;
+        const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const cls = 'w-full mt-1 px-3 py-2.5 rounded-2xl border border-border-soft bg-white text-xs';
+        const opsi = [...new Set(['Hadir', 'Terlambat', 'Izin', 'Sakit', 'Alpa', p.status])];
+        this.openModal(`
+          <h3 class="text-lg font-extrabold text-ink">Edit Presensi</h3>
+          <p class="text-xs text-ink-muted mb-4">${esc(p.nama_siswa)} · NIS ${esc(p.nis)}</p>
+          <form onsubmit="app.simpanEditPresensi(event, '${p.id_presensi}')" class="space-y-3">
+            <label class="block text-xs font-bold text-ink-soft">Tanggal<input name="tanggal" type="date" required value="${String(p.tanggal).slice(0, 10)}" class="${cls}"></label>
+            <label class="block text-xs font-bold text-ink-soft">Waktu<input name="waktu" type="time" step="1" required value="${p.waktu}" class="${cls}"></label>
+            <label class="block text-xs font-bold text-ink-soft">Status<select name="status" class="${cls}">${opsi.map((o) => `<option ${o === p.status ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+            <label class="block text-xs font-bold text-ink-soft">Keterangan<input name="keterangan" type="text" value="${esc(p.keterangan)}" class="${cls}"></label>
+            <div class="flex gap-2 pt-1">
+              <button type="submit" class="flex-1 py-2.5 rounded-full nav-item-active text-xs font-bold cursor-pointer">Simpan</button>
+              <button type="button" onclick="app.closeModal()" class="flex-1 py-2.5 rounded-full bg-lavender-card text-ink-soft text-xs font-bold cursor-pointer">Batal</button>
+            </div>
+          </form>
+        `);
+      },
+
+      async simpanEditPresensi(e, id) {
+        e.preventDefault();
+        const p = this.findPresensi(id);
+        if (!p) return;
+        const data = { id_presensi: p.id_presensi, ...Object.fromEntries(new FormData(e.target)) };
+        if (data.waktu.length === 5) data.waktu += ':00';
+        if (this.db.presensi.some((x) => x !== p && x.tanggal === data.tanggal && String(x.nis) === String(p.nis))) {
+          this.toast('Siswa ini sudah punya presensi di tanggal tersebut.', 'warning');
+          return;
+        }
+        if (!IS_PREVIEW) {
+          this.showLoading(true, 'Menyimpan perubahan...');
+          const res = await this.apiCall('ubahPresensi', data);
+          this.showLoading(false);
+          if (!res || res.status !== 'success') {
+            this.toast((res && res.message) || 'Gagal mengubah presensi.', 'error');
+            return;
+          }
+        }
+        Object.assign(p, data);
+        if (IS_PREVIEW) this.saveDummyDB();
+        this.closeModal();
+        this.renderView();
+        this.toast('Presensi berhasil diubah.', 'success');
+      },
+
+      confirmHapusPresensi(id) {
+        const p = this.findPresensi(id);
+        if (!p || this.user.role !== 'admin') return;
+        this.openModal(`
+          <h3 class="text-lg font-extrabold text-ink mb-1">Hapus presensi?</h3>
+          <p class="text-xs text-ink-muted mb-4">${p.nama_siswa} · ${formatDateID(p.tanggal)} ${p.waktu}</p>
+          <div class="flex gap-2">
+            <button onclick="app.hapusPresensi('${p.id_presensi}')" class="flex-1 py-2.5 rounded-full bg-pink-card text-rose-700 text-xs font-bold cursor-pointer">Hapus</button>
+            <button onclick="app.closeModal()" class="flex-1 py-2.5 rounded-full bg-lavender-card text-ink-soft text-xs font-bold cursor-pointer">Batal</button>
+          </div>
+        `);
+      },
+
+      async hapusPresensi(id) {
+        this.closeModal();
+        if (!IS_PREVIEW) {
+          this.showLoading(true, 'Menghapus presensi...');
+          const res = await this.apiCall('hapusPresensi', { id_presensi: id });
+          this.showLoading(false);
+          if (!res || res.status !== 'success') {
+            this.toast((res && res.message) || 'Gagal menghapus presensi.', 'error');
+            return;
+          }
+        }
+        this.db.presensi = this.db.presensi.filter((p) => String(p.id_presensi) !== String(id));
+        if (IS_PREVIEW) this.saveDummyDB();
+        this.renderView();
+        this.toast('Presensi dihapus.', 'info');
       },
 
       exportCSV() {

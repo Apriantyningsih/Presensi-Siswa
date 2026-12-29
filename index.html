@@ -550,6 +550,8 @@
 
       toast(message, type = 'success') {
         const container = document.getElementById('toast-container');
+        // Pesan yang sama tidak ditumpuk selama masih tampil
+        if ([...container.children].some((c) => c.dataset.msg === String(message))) return;
         const colors = {
           success: 'bg-[#EDF9F0] border-[#7FD19E] text-emerald-800',
           error: 'bg-[#FDF0F2] border-[#F7A8B8] text-rose-800',
@@ -558,6 +560,7 @@
         };
         const icons = { success: 'check-circle-2', error: 'alert-circle', info: 'info', warning: 'alert-triangle' };
         const el = document.createElement('div');
+        el.dataset.msg = String(message);
         el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-clay text-xs font-bold animate-fade ${colors[type] || colors.info}`;
         el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
         container.appendChild(el);

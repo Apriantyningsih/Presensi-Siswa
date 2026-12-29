@@ -530,6 +530,8 @@
           try { this.db = JSON.parse(savedDB); } catch (e) {}
         }
         if (!IS_PREVIEW) {
+          // Mode live: jangan tampilkan data contoh
+          Object.assign(this.db, { siswa: [], presensi: [], users: [] });
           const badge = document.getElementById('preview-badge-login');
           if (badge) badge.classList.add('hidden');
         }
@@ -549,6 +551,7 @@
           try {
             this.user = JSON.parse(savedUser);
             this.enterApp();
+            this.syncLiveData(); // muat data asli setelah halaman dimuat ulang
           } catch (e) {
             localStorage.removeItem('sipresensi_user');
           }

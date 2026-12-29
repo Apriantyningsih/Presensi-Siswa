@@ -472,19 +472,40 @@
     }
 
     // Audio Beep saat Scan QR sukses
+    let audioCtx;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state !== 'running') audioCtx.resume();
+      return audioCtx;
+    }
+
+    // Nada bel: berhasil = "ting-tong" naik, gagal = tiga buzz rendah
     function playBeep(success = true) {
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(success ? 880 : 280, ctx.currentTime);
-        gain.gain.setValueAtTime(0.12, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.2);
+        const ctx = getAudioCtx();
+        const out = ctx.createDynamicsCompressor(); // nyaring tanpa pecah
+        out.connect(ctx.destination);
+        const tone = (freq, delay, dur, type, vol) => {
+          const t = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain);
+          gain.connect(out);
+          osc.start(t);
+          osc.stop(t + dur);
+        };
+        if (success) {
+          [[1318, 0], [1760, 0.16]].forEach(([f, d]) => {
+            tone(f, d, 0.6, 'sine', 0.9);
+            tone(f * 2, d, 0.3, 'triangle', 0.35); // harmonik agar mirip bel
+          });
+        } else {
+          [0, 0.22, 0.44].forEach((d) => tone(220, d, 0.18, 'square', 0.8));
+        }
       } catch (e) {}
     }
 
@@ -992,6 +1013,7 @@
       },
 
       startScanner() {
+        try { getAudioCtx(); } catch (err) {}
         if (this.isScanning || typeof Html5Qrcode === 'undefined') return;
         this.qrScanner = new Html5Qrcode('qr-reader');
         this.isScanning = true;
@@ -1037,6 +1059,7 @@
       },
 
       handleManualScan(e) {
+        try { getAudioCtx(); } catch (err) {}
         e.preventDefault();
         const nis = document.getElementById('manual-nis').value.trim();
         document.getElementById('manual-nis').value = '';
